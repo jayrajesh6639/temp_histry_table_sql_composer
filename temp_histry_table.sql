@@ -1,0 +1,121 @@
+-- Step 1: Create or Replace the temp table in the same dataset
+create or replace temp table sales_temp_tb AS
+SELECT
+  invoice_and_item_number,
+  SAFE.PARSE_DATE('%Y-%m-%d', CAST(date AS STRING)) AS date,
+  COALESCE(store_number, 'UNKNOWN') AS store_number,
+  COALESCE(store_name, 'UNKNOWN') AS store_name,
+  COALESCE(address, 'UNKNOWN') AS address,
+  COALESCE(city, 'UNKNOWN') AS city,
+  COALESCE(zip_code, '00000') AS zip_code,
+  store_location,
+  COALESCE(county_number, 'UNKNOWN') AS county_number,
+  COALESCE(county, 'UNKNOWN') AS county,
+  COALESCE(category, 'UNKNOWN') AS category,
+  COALESCE(category_name, 'UNKNOWN') AS category_name,
+  COALESCE(vendor_number, 'UNKNOWN') AS vendor_number,
+  COALESCE(vendor_name, 'UNKNOWN') AS vendor_name,
+  COALESCE(item_number, 'UNKNOWN') AS item_number,
+  COALESCE(pack, 0) AS pack,
+  COALESCE(bottle_volume_ml, 0) AS bottle_volume_ml,
+  COALESCE(state_bottle_cost, 0.0) AS state_bottle_cost,
+  COALESCE(state_bottle_retail, 0.0) AS state_bottle_retail,
+  COALESCE(bottles_sold, 0) AS bottles_sold,
+  COALESCE(sale_dollars, 0.0) AS sale_dollars,
+  COALESCE(volume_sold_liters, 0.0) AS volume_sold_liters,
+  COALESCE(volume_sold_gallons, 0.0) AS volume_sold_gallons,
+  CURRENT_TIMESTAMP() AS created_timestamp,
+  CURRENT_TIMESTAMP() AS updated_timestamp,
+  CURRENT_TIMESTAMP() AS last_updated_timestamp
+FROM fleet-reserve-464105-i4.sales_berwery_ds.sales_stg_tb 
+WHERE invoice_and_item_number IS NOT NULL;
+
+-- Step 2: MERGE into history table
+MERGE INTO `fleet-reserve-464105-i4.sales_brewery_hs_ds.sales_hstry_tblnw` T
+USING sales_temp_tb S
+ON T.invoice_and_item_number = S.invoice_and_item_number
+
+WHEN MATCHED THEN
+  UPDATE SET
+    T.date = S.date,
+    T.store_number = S.store_number,
+    T.store_name = S.store_name,
+    T.address = S.address,
+    T.city = S.city,
+    T.zip_code = S.zip_code,
+    T.store_location = S.store_location,
+    T.county_number = S.county_number,
+    T.county = S.county,
+    T.category = S.category,
+    T.category_name = S.category_name,
+    T.vendor_number = S.vendor_number,
+    T.vendor_name = S.vendor_name,
+    T.item_number = S.item_number,
+    T.pack = S.pack,
+    T.bottle_volume_ml = S.bottle_volume_ml,
+    T.state_bottle_cost = S.state_bottle_cost,
+    T.state_bottle_retail = S.state_bottle_retail,
+    T.bottles_sold = S.bottles_sold,
+    T.sale_dollars = S.sale_dollars,
+    T.volume_sold_liters = S.volume_sold_liters,
+    T.volume_sold_gallons = S.volume_sold_gallons,
+    T.updated_timestamp = CURRENT_TIMESTAMP(),
+    T.last_updated_timestamp = CURRENT_TIMESTAMP()
+
+WHEN NOT MATCHED THEN
+  INSERT (
+    invoice_and_item_number,
+    date,
+    store_number,
+    store_name,
+    address,
+    city,
+    zip_code,
+    store_location,
+    county_number,
+    county,
+    category,
+    category_name,
+    vendor_number,
+    vendor_name,
+    item_number,
+    pack,
+    bottle_volume_ml,
+    state_bottle_cost,
+    state_bottle_retail,
+    bottles_sold,
+    sale_dollars,
+    volume_sold_liters,
+    volume_sold_gallons,
+    created_timestamp,
+    updated_timestamp,
+    last_updated_timestamp
+  )
+  VALUES (
+    S.invoice_and_item_number,
+    S.date,
+    S.store_number,
+    S.store_name,
+    S.address,
+    S.city,
+    S.zip_code,
+    S.store_location,
+    S.county_number,
+    S.county,
+    S.category,
+    S.category_name,
+    S.vendor_number,
+    S.vendor_name,
+    S.item_number,
+    S.pack,
+    S.bottle_volume_ml,
+    S.state_bottle_cost,
+    S.state_bottle_retail,
+    S.bottles_sold,
+    S.sale_dollars,
+    S.volume_sold_liters,
+    S.volume_sold_gallons,
+    S.created_timestamp,
+    S.updated_timestamp,
+    S.last_updated_timestamp
+  );
